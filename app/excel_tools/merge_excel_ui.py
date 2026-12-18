@@ -4,7 +4,7 @@ import customtkinter as ctk
 from .merge_excel import merge_excel_files
 import threading
 from app.common.theme import COLORS, FONTS
-from app.common.ui import build_tool_heading
+from app.common.ui import build_tool_heading, form_card, path_field, secondary_button
 
 class MergeExcelFrame(ctk.CTkFrame):
     def __init__(self, parent, **kwargs):
@@ -15,43 +15,38 @@ class MergeExcelFrame(ctk.CTkFrame):
         self._build_ui()
 
     def _build_ui(self):
-        build_tool_heading(self, "Dataset Workflows", "Merge Datasets", "Combine multiple Excel or CSV datasets into one workbook.")
-        ctk.CTkLabel(self, text="Select Excel/CSV files:", font=FONTS["body"]).pack(anchor="w", padx=20)
-        btn_frame = ctk.CTkFrame(self, fg_color="transparent")
-        btn_frame.pack(fill="x", padx=20, pady=5)
-        ctk.CTkButton(btn_frame, text="Add Files", font=FONTS["btn"],
+        content = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        content.pack(fill="both", expand=True)
+        build_tool_heading(content, "Dataset Workflows", "Merge Datasets",
+                           "Combine multiple Excel or CSV datasets into one workbook.")
+        sources = form_card(content, "Source files", "Add the workbooks or CSV files to combine.")
+        buttons = ctk.CTkFrame(sources, fg_color="transparent")
+        buttons.pack(fill="x", padx=18, pady=(4, 6))
+        secondary_button(buttons, "Add files", self.add_files).pack(side="left", padx=(0, 8))
+        secondary_button(buttons, "Clear list", self.clear_files).pack(side="left")
+        dark = ctk.get_appearance_mode() == "Dark"
+        self.listbox = tk.Listbox(sources, height=5, selectmode=tk.MULTIPLE, relief="flat",
+                                  highlightthickness=1, highlightbackground=COLORS["border"][1 if dark else 0],
+                                  background=COLORS["surface"][1 if dark else 0],
+                                  foreground=COLORS["text_dark"] if dark else COLORS["text_light"],
+                                  selectbackground=COLORS["primary"], font=FONTS["small"])
+        self.listbox.pack(fill="x", padx=18, pady=(0, 14))
+        options = form_card(content, "Merge settings", "A common column is optional.")
+        ctk.CTkLabel(options, text="Common column", font=FONTS["small"],
+                     text_color=COLORS["muted"]).pack(anchor="w", padx=18)
+        ctk.CTkEntry(options, textvariable=self.common_col, height=34, corner_radius=7).pack(
+            fill="x", padx=18, pady=(3, 8))
+        path_field(options, "Output folder", self.output_dir, self.browse_output)
+        actions = ctk.CTkFrame(content, fg_color="transparent")
+        actions.pack(fill="x", padx=18, pady=(12, 4))
+        ctk.CTkButton(actions, text="Merge files", font=FONTS["btn"], height=36,
                       fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                      command=self.add_files).pack(side="left", padx=(0,10))
-        ctk.CTkButton(btn_frame, text="Clear List", font=FONTS["btn"],
-                      fg_color=COLORS["accent_light"], text_color=COLORS["text_light"],
-                      hover_color="#CBD5E1", command=self.clear_files).pack(side="left")
-        self.listbox = tk.Listbox(self, height=6, selectmode=tk.MULTIPLE)
-        self.listbox.pack(fill="x", padx=20, pady=5)
-
-        ctk.CTkLabel(self, text="Output Folder:", font=FONTS["body"]).pack(anchor="w", padx=20)
-        out_row = ctk.CTkFrame(self, fg_color="transparent")
-        out_row.pack(fill="x", padx=20, pady=5)
-        ctk.CTkEntry(out_row, textvariable=self.output_dir, height=30).pack(side="left", fill="x", expand=True, padx=(0,10))
-        ctk.CTkButton(out_row, text="Browse", font=FONTS["btn"],
-                      fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                      command=self.browse_output).pack(side="right")
-
-        ctk.CTkLabel(self, text="Merge by column (optional):", font=FONTS["body"]).pack(anchor="w", padx=20)
-        ctk.CTkEntry(self, textvariable=self.common_col, height=30).pack(fill="x", padx=20, pady=5)
-
-        self.progress = ctk.CTkProgressBar(self, mode="indeterminate", height=10)
-        self.progress.pack_forget()
-
-        btn_row = ctk.CTkFrame(self, fg_color="transparent")
-        btn_row.pack(fill="x", padx=20, pady=15)
-        ctk.CTkButton(btn_row, text="⚡ Merge Files", font=FONTS["btn"],
-                      fg_color=COLORS["success"], hover_color="#059669",
-                      command=self.start_merge).pack(side="left", padx=(0,10))
-        ctk.CTkButton(btn_row, text="🗑️ Clear All", font=FONTS["btn"],
-                      fg_color=COLORS["accent_light"], text_color=COLORS["text_light"],
-                      hover_color="#CBD5E1", command=self.clear_all).pack(side="left")
-        self.status = ctk.CTkLabel(self, text="", font=FONTS["body"], text_color=COLORS["muted"])
-        self.status.pack(pady=10)
+                      command=self.start_merge).pack(side="left", padx=(0, 8))
+        secondary_button(actions, "Clear all", self.clear_all).pack(side="left")
+        self.progress = ctk.CTkProgressBar(content, mode="indeterminate", height=8)
+        self.status = ctk.CTkLabel(content, text="", font=FONTS["small"],
+                                   text_color=COLORS["muted"], wraplength=650, justify="left")
+        self.status.pack(anchor="w", padx=18, pady=8)
 
     def add_files(self):
         paths = filedialog.askopenfilenames(filetypes=[("Excel/CSV files", "*.xlsx *.xls *.csv")])
@@ -94,5 +89,5 @@ class MergeExcelFrame(ctk.CTkFrame):
     def _done(self, success, msg):
         self.progress.stop()
         self.progress.pack_forget()
-        self.status.configure(text=f"✅ {msg}" if success else f"❌ {msg}",
+        self.status.configure(text=f"Completed · {msg}" if success else f"Failed · {msg}",
                               text_color=COLORS["success"] if success else COLORS["danger"])

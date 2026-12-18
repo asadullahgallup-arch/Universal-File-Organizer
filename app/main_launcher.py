@@ -28,9 +28,11 @@ from app.excel_tools.compare_excel_ui import CompareExcelFrame
 from app.file_tools.client_file_prep_ui import ClientFilePrepFrame
 from app.common.updater import UpdateChecker
 from app.common.version import APP_VERSION, APP_BUILD
-from app.common.theme import COLORS, FONTS
-from app.common.ui import build_tool_heading
+from app.common.theme import COLORS, FONTS, apply_accent
+from app.common.preferences import load_appearance, save_appearance
+from app.common.ui import build_tool_heading, form_card, secondary_button
 from app.common.branding import brand_asset, configure_windows_app_identity
+from app.common.tool_icons import tool_icon
 
 org_params = list(inspect.signature(UniversalFileOrganizer.__init__).parameters.keys())
 HAS_PARENT = len(org_params) >= 2
@@ -110,8 +112,8 @@ class ApplicationHub:
     def __init__(self, root):
         self.root = root
         self.root.title("Survey Operations Toolkit")
-        self.root.geometry("900x620")
-        self.root.minsize(800, 550)
+        self.root.geometry("1080x700")
+        self.root.minsize(900, 600)
         self.root.app_hub = self
         try:
             self.root.iconbitmap(str(brand_asset("app.ico")))
@@ -119,8 +121,12 @@ class ApplicationHub:
             pass
         self._brand_logo = tk.PhotoImage(master=self.root, file=str(brand_asset("survey-mark-48.png")))
 
-        self.appearance_mode = tk.StringVar(value="System")
-        self.color_theme = tk.StringVar(value="blue")
+        mode, accent = load_appearance()
+        ctk.set_appearance_mode(mode)
+        ctk.set_default_color_theme(accent)
+        apply_accent(accent)
+        self.appearance_mode = tk.StringVar(value=mode)
+        self.color_theme = tk.StringVar(value=accent)
         self.active_category = tk.StringVar(value="file_mgmt")
 
         self._build_main_layout()
@@ -137,96 +143,91 @@ class ApplicationHub:
     def _build_main_layout(self):
         self.clear_window()
         self.root.configure(fg_color=(COLORS["bg_light"], COLORS["bg_dark"]))
+        shell = ctk.CTkFrame(self.root, fg_color="transparent")
+        shell.pack(fill="both", expand=True)
 
-        header = ctk.CTkFrame(self.root, fg_color="transparent")
-        header.pack(fill="x", padx=24, pady=(18, 14))
-        ctk.CTkLabel(header, text="", image=self._brand_logo, width=48, height=48,
-                     fg_color="transparent").pack(side="left", padx=(0, 12))
-        brand = ctk.CTkFrame(header, fg_color="transparent")
-        brand.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(brand, text="Survey Operations Toolkit", font=FONTS["title"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w")
-        ctk.CTkLabel(brand, text="File and spreadsheet workspace", font=FONTS["small"],
-                     text_color=COLORS["muted"]).pack(anchor="w")
-        ctk.CTkButton(header, text="Settings", font=FONTS["btn"], width=94, height=34,
-                      fg_color="transparent", border_width=1, border_color=COLORS["border"],
-                      text_color=(COLORS["text_light"], COLORS["text_dark"]), hover_color=COLORS["surface"],
-                      command=self.show_settings).pack(side="right")
+        sidebar = ctk.CTkFrame(shell, width=224, corner_radius=0, fg_color=COLORS["sidebar"])
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        brand = ctk.CTkFrame(sidebar, fg_color="transparent")
+        brand.pack(fill="x", padx=18, pady=(24, 26))
+        ctk.CTkLabel(brand, text="", image=self._brand_logo, width=48, height=48,
+                     fg_color="transparent").pack(anchor="w")
+        ctk.CTkLabel(brand, text="Survey Operations", font=FONTS["heading"],
+                     text_color="#FFFFFF").pack(anchor="w", pady=(10, 0))
+        ctk.CTkLabel(brand, text="Toolkit", font=FONTS["body"],
+                     text_color=COLORS["sidebar_muted"]).pack(anchor="w")
 
-        panel = ctk.CTkFrame(self.root, fg_color=(COLORS["card_light"], COLORS["card_dark"]),
-                             border_width=1, border_color=COLORS["border"], corner_radius=16)
-        panel.pack(fill="both", expand=True, padx=24, pady=(0, 10))
-        panel.grid_columnconfigure(0, minsize=184)
-        panel.grid_columnconfigure(1, minsize=1)
-        panel.grid_columnconfigure(2, weight=1)
-        panel.grid_rowconfigure(0, weight=1)
-
-        sidebar = ctk.CTkFrame(panel, fg_color="transparent")
-        sidebar.grid(row=0, column=0, sticky="nsew", padx=12, pady=16)
+        ctk.CTkFrame(sidebar, height=1, fg_color="#304761", corner_radius=0).pack(fill="x", padx=18)
         ctk.CTkLabel(sidebar, text="WORKSPACE", font=FONTS["eyebrow"],
-                     text_color=COLORS["muted"]).pack(anchor="w", padx=10, pady=(4, 12))
+                     text_color=COLORS["sidebar_muted"]).pack(anchor="w", padx=20, pady=(22, 9))
         self._sidebar_buttons = {}
         for key, label in [("file_mgmt", "File Management"), ("excel_tools", "Dataset Workflows")]:
-            btn = ctk.CTkButton(
-                sidebar, text=label, font=FONTS["btn"], height=36, corner_radius=8,
-                fg_color="transparent", text_color=(COLORS["text_light"], COLORS["text_dark"]),
-                hover_color=COLORS["surface"], anchor="w",
-                command=lambda k=key: self._switch_category(k),
-            )
-            btn.pack(fill="x", pady=3)
-            self._sidebar_buttons[key] = btn
+            button = ctk.CTkButton(
+                sidebar, text=label, font=FONTS["btn"], height=40, corner_radius=8,
+                fg_color="transparent", text_color="#E5EDF6", hover_color=COLORS["sidebar_active"],
+                anchor="w", command=lambda k=key: self._switch_category(k))
+            button.pack(fill="x", padx=12, pady=3)
+            self._sidebar_buttons[key] = button
 
-        ctk.CTkFrame(panel, width=1, fg_color=COLORS["border"], corner_radius=0).grid(
-            row=0, column=1, sticky="ns", pady=16)
-        self._content_frame = ctk.CTkScrollableFrame(panel, fg_color="transparent")
-        self._content_frame.grid(row=0, column=2, sticky="nsew", padx=12, pady=12)
-        ctk.CTkLabel(self.root, text=f"Version {APP_VERSION}  ·  {APP_BUILD}", font=FONTS["small"],
-                     text_color=COLORS["muted"]).pack(anchor="w", padx=26, pady=(0, 10))
+        ctk.CTkLabel(sidebar, text=f"Version {APP_VERSION}", font=FONTS["small"],
+                     text_color=COLORS["sidebar_muted"]).pack(side="bottom", anchor="w", padx=20, pady=20)
+
+        main = ctk.CTkFrame(shell, fg_color="transparent", corner_radius=0)
+        main.pack(side="left", fill="both", expand=True)
+        topbar = ctk.CTkFrame(main, fg_color=(COLORS["card_light"], COLORS["card_dark"]), corner_radius=0)
+        topbar.pack(fill="x")
+        ctk.CTkLabel(topbar, text="OPERATIONS WORKSPACE", font=FONTS["eyebrow"],
+                     text_color=COLORS["muted"]).pack(side="left", padx=26, pady=16)
+        ctk.CTkButton(topbar, text="Settings", font=FONTS["btn"], width=86, height=32,
+                      corner_radius=7, fg_color="transparent", border_width=1,
+                      border_color=COLORS["border"], text_color=(COLORS["text_light"], COLORS["text_dark"]),
+                      hover_color=COLORS["surface"], command=self.show_settings).pack(side="right", padx=24, pady=12)
+        ctk.CTkFrame(main, height=1, fg_color=COLORS["border"], corner_radius=0).pack(fill="x")
+        self._content_frame = ctk.CTkScrollableFrame(main, fg_color="transparent", corner_radius=0)
+        self._content_frame.pack(fill="both", expand=True, padx=16, pady=(10, 12))
         self._switch_category(self.active_category.get())
 
     def _switch_category(self, category_key):
-        for key, btn in self._sidebar_buttons.items():
-            if key == category_key:
-                btn.configure(fg_color=COLORS["selection"], text_color=COLORS["selection_text"])
-            else:
-                btn.configure(fg_color="transparent", text_color=(COLORS["text_light"], COLORS["text_dark"]))
+        for key, button in self._sidebar_buttons.items():
+            button.configure(fg_color=COLORS["sidebar_active"] if key == category_key else "transparent")
         self.active_category.set(category_key)
         for widget in self._content_frame.winfo_children():
             widget.destroy()
 
-        tools = self._get_tools_for_category(category_key)
         title, subtitle = {
-            "file_mgmt": ("File Management", "Organize project files and prepare client deliverables."),
-            "excel_tools": ("Dataset Workflows", "Split, combine, and reconcile multiple datasets."),
-        }.get(category_key, ("Tools", "Choose a tool to get started."))
-        ctk.CTkLabel(self._content_frame, text=title, font=FONTS["section"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8, pady=(4, 0))
+            "file_mgmt": ("File Management", "Prepare client deliverables and organize project files."),
+            "excel_tools": ("Dataset Workflows", "Split, combine, and reconcile survey datasets."),
+        }.get(category_key, ("Workspace", "Choose a tool to get started."))
+        ctk.CTkLabel(self._content_frame, text="WORKSPACE / TOOLS", font=FONTS["eyebrow"],
+                     text_color=COLORS["selection_text"]).pack(anchor="w", padx=10, pady=(12, 2))
+        ctk.CTkLabel(self._content_frame, text=title, font=FONTS["hero"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=10)
         ctk.CTkLabel(self._content_frame, text=subtitle, font=FONTS["body"],
-                     text_color=COLORS["muted"], wraplength=500, justify="left").pack(anchor="w", padx=8, pady=(2, 14))
-        if not tools:
-            ctk.CTkLabel(self._content_frame, text="No tools are available in this section.",
-                         font=FONTS["body"], text_color=COLORS["muted"]).pack(pady=40)
-            return
+                     text_color=COLORS["muted"], justify="left").pack(anchor="w", padx=10, pady=(2, 22))
 
+        tools = self._get_tools_for_category(category_key)
+        ctk.CTkLabel(self._content_frame, text="Available tools", font=FONTS["section"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=10, pady=(0, 8))
         for _, name, description, command in tools:
-            card = ctk.CTkFrame(self._content_frame, corner_radius=12, fg_color="transparent",
+            card = ctk.CTkFrame(self._content_frame, corner_radius=12,
+                                fg_color=(COLORS["card_light"], COLORS["card_dark"]),
                                 border_width=1, border_color=COLORS["border"])
-            card.pack(fill="x", padx=5, pady=5)
+            card.pack(fill="x", padx=8, pady=5)
             card.grid_columnconfigure(1, weight=1)
-            initials = "".join(word[0] for word in name.split()[:2]).upper()
-            ctk.CTkLabel(card, text=initials, width=40, height=40, corner_radius=10,
-                         fg_color=COLORS["selection"], text_color=COLORS["selection_text"],
-                         font=FONTS["btn"]).grid(row=0, column=0, padx=(14, 12), pady=15)
+            light = ctk.get_appearance_mode() == "Light"
+            icon_bg = COLORS["selection"][0 if light else 1]
+            icon_fg = COLORS["selection_text"][0 if light else 1]
+            tool_icon(card, name, icon_bg, icon_fg).grid(row=0, column=0, padx=(16, 14), pady=18)
             details = ctk.CTkFrame(card, fg_color="transparent")
-            details.grid(row=0, column=1, sticky="ew", pady=12)
-            ctk.CTkLabel(details, text=name, font=FONTS["heading"], anchor="w",
+            details.grid(row=0, column=1, sticky="ew", pady=14)
+            ctk.CTkLabel(details, text=name, font=FONTS["heading"],
                          text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w")
-            description_label = ctk.CTkLabel(details, text=description, font=FONTS["small"],
-                                             text_color=COLORS["muted"], wraplength=320, justify="left", anchor="w")
-            description_label.pack(anchor="w", pady=(2, 0))
-            ctk.CTkButton(card, text="Open", font=FONTS["btn"], width=72, height=32, corner_radius=8,
+            ctk.CTkLabel(details, text=description, font=FONTS["small"], text_color=COLORS["muted"],
+                         wraplength=430, justify="left").pack(anchor="w", pady=(2, 0))
+            ctk.CTkButton(card, text="Open", font=FONTS["btn"], width=72, height=32, corner_radius=7,
                           fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                          command=command).grid(row=0, column=2, padx=(12, 14), pady=12)
+                          command=command).grid(row=0, column=2, padx=16, pady=14)
 
     def _get_tools_for_category(self, key):
         if key == "file_mgmt":
@@ -261,52 +262,98 @@ class ApplicationHub:
                       text_color=COLORS["selection_text"], hover_color=COLORS["surface"],
                       command=self._build_main_layout).pack(anchor="w")
 
-    def show_settings(self):
+    def show_settings(self, saved=False):
         self.clear_window()
-        self._build_navigation()
-        content = ctk.CTkScrollableFrame(self.root, fg_color="transparent")
-        content.pack(fill="both", expand=True, padx=24, pady=(4, 12))
-        ctk.CTkLabel(content, text="Settings", font=FONTS["title"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8)
-        ctk.CTkLabel(content, text="Manage appearance and check for updates.", font=FONTS["body"],
-                     text_color=COLORS["muted"]).pack(anchor="w", padx=8, pady=(0, 12))
+        self.root.configure(fg_color=(COLORS["bg_light"], COLORS["bg_dark"]))
+        shell = ctk.CTkFrame(self.root, fg_color="transparent")
+        shell.pack(fill="both", expand=True)
+        sidebar = ctk.CTkFrame(shell, width=224, corner_radius=0, fg_color=COLORS["sidebar"])
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        brand = ctk.CTkFrame(sidebar, fg_color="transparent")
+        brand.pack(fill="x", padx=18, pady=(24, 26))
+        ctk.CTkLabel(brand, text="", image=self._brand_logo, width=48, height=48,
+                     fg_color="transparent").pack(anchor="w")
+        ctk.CTkLabel(brand, text="Survey Operations", font=FONTS["heading"],
+                     text_color="#FFFFFF").pack(anchor="w", pady=(10, 0))
+        ctk.CTkLabel(brand, text="Toolkit", font=FONTS["body"],
+                     text_color=COLORS["sidebar_muted"]).pack(anchor="w")
+        ctk.CTkFrame(sidebar, height=1, fg_color="#304761", corner_radius=0).pack(fill="x", padx=18)
+        ctk.CTkLabel(sidebar, text="NAVIGATION", font=FONTS["eyebrow"],
+                     text_color=COLORS["sidebar_muted"]).pack(anchor="w", padx=20, pady=(22, 9))
+        ctk.CTkButton(sidebar, text="Workspace", font=FONTS["btn"], height=40, anchor="w",
+                      fg_color="transparent", hover_color=COLORS["sidebar_active"],
+                      text_color="#E5EDF6", command=self._build_main_layout).pack(fill="x", padx=12, pady=3)
+        ctk.CTkLabel(sidebar, text="Settings", font=FONTS["btn"], height=40, anchor="w",
+                     fg_color=COLORS["sidebar_active"], corner_radius=8,
+                     text_color="#FFFFFF").pack(fill="x", padx=12, pady=3)
+        ctk.CTkLabel(sidebar, text=f"Version {APP_VERSION}", font=FONTS["small"],
+                     text_color=COLORS["sidebar_muted"]).pack(side="bottom", anchor="w", padx=20, pady=20)
 
-        appearance = ctk.CTkFrame(content, fg_color=(COLORS["card_light"], COLORS["card_dark"]),
-                                  border_width=1, border_color=COLORS["border"], corner_radius=12)
-        appearance.pack(fill="x", padx=6, pady=6)
-        ctk.CTkLabel(appearance, text="Appearance", font=FONTS["heading"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=18, pady=(14, 8))
-        ctk.CTkLabel(appearance, text="Appearance mode", font=FONTS["body"]).pack(anchor="w", padx=18)
-        mode_dd = ctk.CTkComboBox(appearance, values=["System", "Light", "Dark"], variable=self.appearance_mode)
-        mode_dd.pack(fill="x", padx=18, pady=(2, 8))
-        mode_dd.set(self.appearance_mode.get())
-        ctk.CTkLabel(appearance, text="Color theme", font=FONTS["body"]).pack(anchor="w", padx=18)
-        color_dd = ctk.CTkComboBox(appearance, values=["blue", "green", "dark-blue"], variable=self.color_theme)
-        color_dd.pack(fill="x", padx=18, pady=(2, 8))
-        color_dd.set(self.color_theme.get())
-        ctk.CTkButton(appearance, text="Apply Settings", font=FONTS["btn"],
+        main = ctk.CTkFrame(shell, fg_color="transparent", corner_radius=0)
+        main.pack(side="left", fill="both", expand=True)
+        top = ctk.CTkFrame(main, fg_color=(COLORS["card_light"], COLORS["card_dark"]), corner_radius=0)
+        top.pack(fill="x")
+        ctk.CTkLabel(top, text="WORKSPACE SETTINGS", font=FONTS["eyebrow"],
+                     text_color=COLORS["muted"]).pack(side="left", padx=26, pady=20)
+        ctk.CTkFrame(main, height=1, corner_radius=0, fg_color=COLORS["border"]).pack(fill="x")
+        content = ctk.CTkScrollableFrame(main, fg_color="transparent", corner_radius=0)
+        content.pack(fill="both", expand=True, padx=16, pady=(10, 12))
+        ctk.CTkLabel(content, text="Settings", font=FONTS["hero"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=18, pady=(8, 0))
+        ctk.CTkLabel(content, text="Manage the workspace appearance and software updates.",
+                     font=FONTS["body"], text_color=COLORS["muted"]).pack(anchor="w", padx=18, pady=(2, 14))
+
+        mode = tk.StringVar(value=self.appearance_mode.get())
+        theme_names = {"Blue": "blue", "Green": "green", "Dark blue": "dark-blue"}
+        color = tk.StringVar(value=next((label for label, value in theme_names.items()
+                                         if value == self.color_theme.get()), "Blue"))
+        appearance = form_card(content, "Appearance", "Choose how the toolkit looks on this computer.")
+        ctk.CTkLabel(appearance, text="Appearance mode", font=FONTS["btn"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=18, pady=(6, 4))
+        ctk.CTkSegmentedButton(appearance, values=["System", "Light", "Dark"], variable=mode,
+                               width=330, height=38, font=FONTS["body"], selected_color=COLORS["primary"],
+                               selected_hover_color=COLORS["primary_hover"],
+                               unselected_color=COLORS["segment"],
+                               unselected_hover_color=COLORS["primary_hover"],
+                               text_color="white").pack(anchor="w", padx=18, pady=(0, 14))
+        ctk.CTkLabel(appearance, text="Accent color", font=FONTS["btn"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=18, pady=(0, 4))
+        ctk.CTkSegmentedButton(appearance, values=list(theme_names), variable=color,
+                               width=330, height=38, font=FONTS["body"],
+                               selected_color=COLORS["primary"], selected_hover_color=COLORS["primary_hover"],
+                               unselected_color=COLORS["segment"],
+                               unselected_hover_color=COLORS["primary_hover"],
+                               text_color="white").pack(anchor="w", padx=18, pady=(0, 14))
+        actions = ctk.CTkFrame(appearance, fg_color="transparent")
+        actions.pack(fill="x", padx=18, pady=(0, 16))
+        ctk.CTkButton(actions, text="Apply appearance", font=FONTS["btn"], height=36,
                       fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                      command=lambda: self.apply_global_settings(mode_dd.get(), color_dd.get())
-                      ).pack(anchor="w", padx=18, pady=(4, 16))
+                      command=lambda: self.apply_global_settings(mode.get(), theme_names[color.get()])).pack(side="left")
+        if saved:
+            ctk.CTkLabel(actions, text=saved, font=FONTS["small"],
+                         text_color=COLORS["success"] if saved == "Appearance saved" else COLORS["warning"]).pack(
+                             side="left", padx=12)
 
-        updates = ctk.CTkFrame(content, fg_color=(COLORS["card_light"], COLORS["card_dark"]),
-                               border_width=1, border_color=COLORS["border"], corner_radius=12)
-        updates.pack(fill="x", padx=6, pady=6)
-        ctk.CTkLabel(updates, text="Updates", font=FONTS["heading"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=18, pady=(14, 2))
-        ctk.CTkLabel(updates, text="Check for a newer version of Survey Operations Toolkit.",
-                     font=FONTS["small"], text_color=COLORS["muted"]).pack(anchor="w", padx=18, pady=(0, 8))
-        ctk.CTkButton(updates, text="Check for Updates", font=FONTS["btn"],
-                      fg_color="transparent", border_width=1, border_color=COLORS["border"],
-                      text_color=COLORS["selection_text"], hover_color=COLORS["surface"],
-                      command=self.check_for_updates).pack(anchor="w", padx=18, pady=(0, 16))
+        updates = form_card(content, "Software updates", "Check GitHub for a newer published version.")
+        update_row = ctk.CTkFrame(updates, fg_color="transparent")
+        update_row.pack(fill="x", padx=18, pady=(4, 16))
+        details = ctk.CTkFrame(update_row, fg_color="transparent")
+        details.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(details, text=f"Version {APP_VERSION}", font=FONTS["btn"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w")
+        ctk.CTkLabel(details, text=APP_BUILD, font=FONTS["small"],
+                     text_color=COLORS["muted"]).pack(anchor="w")
+        secondary_button(update_row, "Check for updates", self.check_for_updates, width=145).pack(side="right")
 
     def apply_global_settings(self, mode, color):
         ctk.set_appearance_mode(mode)
         ctk.set_default_color_theme(color)
+        apply_accent(color)
         self.appearance_mode.set(mode)
         self.color_theme.set(color)
-        messagebox.showinfo("Settings Applied", "The new appearance settings have been applied.")
+        saved = save_appearance(mode, color)
+        self.show_settings(saved="Appearance saved" if saved else "Applied for this session")
 
     def check_for_updates(self, manual=True):
         threading.Thread(target=self._run_update_check, args=(manual,), daemon=True).start()
@@ -467,14 +514,14 @@ class ApplicationHub:
         btn_frame.pack(fill="x", padx=25, pady=15)
 
         self.btn_process = ctk.CTkButton(
-            btn_frame, text="⚡  Execute Split", font=FONTS["btn"],
+            btn_frame, text="Split Dataset", font=FONTS["btn"],
             fg_color=COLORS["success"], hover_color="#059669",
             command=self._start_splitting
         )
         self.btn_process.pack(side="left", padx=(0,15))
 
         ctk.CTkButton(
-            btn_frame, text="🗑️  Clear All", font=FONTS["btn"],
+            btn_frame, text="Clear All", font=FONTS["btn"],
             fg_color=COLORS["accent_light"], text_color=COLORS["text_light"],
             hover_color="#CBD5E1", command=self._clear_splitter_form
         ).pack(side="left")
@@ -520,12 +567,12 @@ class ApplicationHub:
     def _on_split_complete(self, success, msg):
         self.progress_bar.stop()
         self.progress_bar.pack_forget()
-        self.btn_process.configure(state="normal", text="⚡  Execute Split")
+        self.btn_process.configure(state="normal", text="Split Dataset")
 
         if success:
-            self.status_label.configure(text=f"✅ {msg}", text_color=COLORS["success"])
+            self.status_label.configure(text=f"Completed · {msg}", text_color=COLORS["success"])
         else:
-            self.status_label.configure(text=f"❌ {msg}", text_color=COLORS["danger"])
+            self.status_label.configure(text=f"Failed · {msg}", text_color=COLORS["danger"])
 
     def _clear_splitter_form(self):
         self.file_entry.delete(0, tk.END)
@@ -535,7 +582,7 @@ class ApplicationHub:
         self.status_label.configure(text="")
         self.progress_bar.stop()
         self.progress_bar.pack_forget()
-        self.btn_process.configure(state="normal", text="⚡  Execute Split")
+        self.btn_process.configure(state="normal", text="Split Dataset")
 
 
 if __name__ == "__main__":

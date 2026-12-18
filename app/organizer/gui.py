@@ -16,6 +16,7 @@ from app.common.version import APP_NAME, APP_FULL_VERSION
 from app.common.version import APP_VERSION
 from app.common.updater import UpdateChecker
 from app.common.theme import COLORS, FONTS
+from app.common.tool_icons import tool_icon
 
 
 class UniversalFileOrganizer(ctk.CTkFrame):
@@ -78,7 +79,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
 
         self.progress_value = ctk.DoubleVar(value=0)
         self.status_text = ctk.StringVar(value="Ready")
-        self.header_status = ctk.StringVar(value="🟢 System Ready")
+        self.header_status = ctk.StringVar(value="System ready")
         self.bottom_status = ctk.StringVar(value="File Organizer | Ready")   # Updated
         self.current_file = ctk.StringVar(value="-")
         self.processed_files = ctk.StringVar(value="0")
@@ -108,9 +109,9 @@ class UniversalFileOrganizer(ctk.CTkFrame):
 
         row = ctk.CTkFrame(header, fg_color="transparent")
         row.pack(fill="x", padx=16, pady=(4, 12))
-        ctk.CTkLabel(row, text="FO", width=40, height=40, corner_radius=10,
-                     fg_color=COLORS["selection"], text_color=COLORS["selection_text"],
-                     font=FONTS["btn"]).pack(side="left", padx=(0, 12))
+        dark = ctk.get_appearance_mode() == "Dark"
+        tool_icon(row, "File Organizer", COLORS["selection"][1 if dark else 0],
+                  COLORS["selection_text"][1 if dark else 0]).pack(side="left", padx=(0, 12))
         title = ctk.CTkFrame(row, fg_color="transparent")
         title.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(title, text="File Organizer", font=FONTS["title"],
@@ -231,7 +232,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         if hasattr(self, "progress_bar"):
             self.progress_bar.set(0)
         self.status_text.set("Ready")
-        self.header_status.set("🟢 System Ready")
+        self.header_status.set("System ready")
         self.bottom_status.set("File Organizer | Ready")
         self.current_file.set("-")
         self.total_files_value.set("0")
@@ -374,7 +375,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
             "File Type:\n-\n\nMatching Mode:\n-\n\nOperation:\n-\n\nFolder Levels:\n-",
             justify="left", font=FONTS["body"], wraplength=210)
         self.config_summary.pack(padx=20, pady=20)
-        self.ready_status = ctk.CTkLabel(summary_frame, text="🟢 Ready",
+        self.ready_status = ctk.CTkLabel(summary_frame, text="Ready",
                                          font=("Segoe UI",16,"bold"))
         self.ready_status.configure(text_color="#22c55e")
         self.ready_status.pack(pady=20)
@@ -415,9 +416,9 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         if self.file_column_dropdown.get() == "Select File Column":
             errors.append("File column not selected")
         if errors:
-            self.ready_status.configure(text="🟡 " + errors[0])
+            self.ready_status.configure(text=errors[0], text_color=COLORS["warning"])
         else:
-            self.ready_status.configure(text="🟢 Configuration Ready")
+            self.ready_status.configure(text="Configuration ready", text_color=COLORS["success"])
 
     # ========== Reports Tab ==========
     def _build_reports_tab(self):
@@ -487,7 +488,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
             "generate_report": self.report_checkbox_var.get(),
         }
         self.start_button.configure(state="disabled")
-        self.header_status.set("🟡 Processing Files...")
+        self.header_status.set("Processing files...")
         self.bottom_status.set("File Organizer | Starting...")     # Updated
         threading.Thread(target=self.run_worker, daemon=True).start()
 
@@ -555,7 +556,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         if threading.current_thread() is not threading.main_thread():
             self._ui_events.put(("update_progress", (current, total, copied, missing, current_file)))
             return
-        self.header_status.set(f"🟡 Processing {current}/{total}")
+        self.header_status.set(f"Processing {current}/{total}")
         percent = current / total
         self.progress_bar.set(percent)
         self.status_text.set(f"{int(percent*100)}% Completed ({current}/{total})")

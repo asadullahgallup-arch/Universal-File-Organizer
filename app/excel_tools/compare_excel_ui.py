@@ -4,7 +4,7 @@ import customtkinter as ctk
 from .compare_excel import compare_excel_files
 import threading
 from app.common.theme import COLORS, FONTS
-from app.common.ui import build_tool_heading
+from app.common.ui import build_tool_heading, form_card, path_field, secondary_button
 
 class CompareExcelFrame(ctk.CTkFrame):
     def __init__(self, parent, **kwargs):
@@ -16,45 +16,30 @@ class CompareExcelFrame(ctk.CTkFrame):
         self._build_ui()
 
     def _build_ui(self):
-        build_tool_heading(self, "Dataset Workflows", "Reconcile Datasets", "Review matching and unmatched records across two datasets.")
-
-        for label, var, browse_cmd in [
-            ("First file (reference):", self.file_a, self._browse_a),
-            ("Second file (comparison):", self.file_b, self._browse_b)
-        ]:
-            ctk.CTkLabel(self, text=label, font=FONTS["body"]).pack(anchor="w", padx=20)
-            row = ctk.CTkFrame(self, fg_color="transparent")
-            row.pack(fill="x", padx=20, pady=5)
-            ctk.CTkEntry(row, textvariable=var, height=30).pack(side="left", fill="x", expand=True, padx=(0,10))
-            ctk.CTkButton(row, text="Browse", font=FONTS["btn"],
-                          fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                          command=browse_cmd).pack(side="right")
-
-        ctk.CTkLabel(self, text="Column to match:", font=FONTS["body"]).pack(anchor="w", padx=20)
-        ctk.CTkEntry(self, textvariable=self.key, height=30).pack(fill="x", padx=20, pady=5)
-
-        ctk.CTkLabel(self, text="Output folder:", font=FONTS["body"]).pack(anchor="w", padx=20)
-        out_row = ctk.CTkFrame(self, fg_color="transparent")
-        out_row.pack(fill="x", padx=20, pady=5)
-        ctk.CTkEntry(out_row, textvariable=self.output, height=30).pack(side="left", fill="x", expand=True, padx=(0,10))
-        ctk.CTkButton(out_row, text="Browse", font=FONTS["btn"],
+        content = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        content.pack(fill="both", expand=True)
+        build_tool_heading(content, "Dataset Workflows", "Reconcile Datasets",
+                           "Review matching and unmatched records across two datasets.")
+        sources = form_card(content, "Source datasets", "Choose the reference file and the file to compare.")
+        path_field(sources, "Reference file", self.file_a, self._browse_a)
+        path_field(sources, "Comparison file", self.file_b, self._browse_b)
+        options = form_card(content, "Matching and output", "Use the column name shared by both files.")
+        ctk.CTkLabel(options, text="Column to match", font=FONTS["small"],
+                     text_color=COLORS["muted"]).pack(anchor="w", padx=18, pady=(4, 2))
+        ctk.CTkEntry(options, textvariable=self.key, height=34, corner_radius=7).pack(
+            fill="x", padx=18, pady=(0, 8))
+        path_field(options, "Output folder", self.output,
+                   lambda: self.output.set(filedialog.askdirectory() or self.output.get()))
+        actions = ctk.CTkFrame(content, fg_color="transparent")
+        actions.pack(fill="x", padx=18, pady=(12, 4))
+        ctk.CTkButton(actions, text="Compare files", font=FONTS["btn"], height=36,
                       fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-                      command=lambda: self.output.set(filedialog.askdirectory() or self.output.get())).pack(side="right")
-
-        self.progress = ctk.CTkProgressBar(self, mode="indeterminate", height=10)
-        self.progress.pack_forget()
-
-        btn_row = ctk.CTkFrame(self, fg_color="transparent")
-        btn_row.pack(fill="x", padx=20, pady=15)
-        ctk.CTkButton(btn_row, text="⚡ Compare Files", font=FONTS["btn"],
-                      fg_color=COLORS["success"], hover_color="#059669",
-                      command=self._start).pack(side="left", padx=(0,10))
-        ctk.CTkButton(btn_row, text="🗑️ Clear All", font=FONTS["btn"],
-                      fg_color=COLORS["accent_light"], text_color=COLORS["text_light"],
-                      hover_color="#CBD5E1", command=self._clear).pack(side="left")
-
-        self.status = ctk.CTkLabel(self, text="", font=FONTS["body"], text_color=COLORS["muted"])
-        self.status.pack(pady=10)
+                      command=self._start).pack(side="left", padx=(0, 8))
+        secondary_button(actions, "Clear all", self._clear).pack(side="left")
+        self.progress = ctk.CTkProgressBar(content, mode="indeterminate", height=8)
+        self.status = ctk.CTkLabel(content, text="", font=FONTS["small"],
+                                   text_color=COLORS["muted"], wraplength=650, justify="left")
+        self.status.pack(anchor="w", padx=18, pady=8)
 
     def _browse_a(self): self.file_a.set(filedialog.askopenfilename(filetypes=[("Excel/CSV files", "*.xlsx *.xls *.csv")]) or self.file_a.get())
     def _browse_b(self): self.file_b.set(filedialog.askopenfilename(filetypes=[("Excel/CSV files", "*.xlsx *.xls *.csv")]) or self.file_b.get())
@@ -79,5 +64,5 @@ class CompareExcelFrame(ctk.CTkFrame):
     def _done(self, success, msg):
         self.progress.stop()
         self.progress.pack_forget()
-        self.status.configure(text=f"✅ {msg}" if success else f"❌ {msg}",
+        self.status.configure(text=f"Completed · {msg}" if success else f"Failed · {msg}",
                               text_color=COLORS["success"] if success else COLORS["danger"])

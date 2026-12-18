@@ -8,6 +8,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 from app.common.theme import COLORS, FONTS
+from app.common.ui import build_tool_heading
 from app.file_tools.client_files import (
     build_download_plan,
     build_local_plan,
@@ -39,12 +40,8 @@ class ClientFilePrepFrame(ctk.CTkFrame):
         content = ctk.CTkScrollableFrame(self, fg_color="transparent")
         content.pack(fill="both", expand=True, padx=12, pady=4)
 
-        ctk.CTkLabel(content, text="FILE MANAGEMENT", font=FONTS["eyebrow"],
-                     text_color=COLORS["selection_text"]).pack(anchor="w", padx=8, pady=(8, 0))
-        ctk.CTkLabel(content, text="Client File Prep", font=FONTS["title"],
-                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8)
-        ctk.CTkLabel(content, text="Prepare client filenames from a folder or direct download links.",
-                     font=FONTS["body"], text_color=COLORS["muted"]).pack(anchor="w", padx=8, pady=(0, 12))
+        build_tool_heading(content, "File Management", "Client File Prep",
+                           "Prepare client filenames from a folder or direct download links.")
 
         input_card = self._section(content, "1", "Source files", "Choose a dataset and where its files come from.")
         self._path_row(input_card, "Excel or CSV dataset", self.dataset_path, self._browse_dataset, "Browse dataset")

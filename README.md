@@ -65,7 +65,7 @@ The setup executable is generated in `dist` and includes Start Menu and optional
 
 1. Update `APP_VERSION` in `app/common/version.py`, then commit and push the project.
 2. On GitHub, open **Releases** → **Draft a new release**.
-3. Create a matching tag, such as `v1.0.7`, add release notes, and publish.
+3. Create a matching tag, such as `v1.0.8`, add release notes, and publish.
 4. Wait for **Build Windows release** to finish. The workflow attaches the installer to the release.
 
 Team members can use **Settings** → **Check for Updates** to check for a newer published version.
