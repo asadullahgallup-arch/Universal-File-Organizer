@@ -316,19 +316,50 @@ class ApplicationHub:
             self.root.after(0, lambda: self._show_update_result(result, manual, None))
         except Exception as error:
             logging.error("Update check failed", exc_info=True)
-            self.root.after(0, lambda: self._show_update_result(None, manual, str(error)))
+            error_message = str(error)
+            self.root.after(0, lambda: self._show_update_result(None, manual, error_message))
     def _show_update_result(self, result, manual, error):
         if error:
             if manual: messagebox.showwarning("Update check unavailable", error)
             return
         if result.get("available"):
-            latest = result["latest_version"]
-            if messagebox.askyesno("Update available",
-                                   f"Version {latest} is available. You have {APP_VERSION}.\n\nOpen download page?"):
-                if result.get("download_url"): webbrowser.open(result["download_url"])
+            self._show_update_dialog(result)
         elif manual:
             messagebox.showinfo("Survey Operations Toolkit",
                                 result.get("reason", "You already have the latest version."))
+
+    def _show_update_dialog(self, result):
+        dialog = ctk.CTkToplevel(self.root)
+        dialog.title("Software Update")
+        dialog.geometry("460x350")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+        dialog.grab_set()
+        body = ctk.CTkFrame(dialog, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=22, pady=18)
+        ctk.CTkLabel(body, text="Update available", font=FONTS["title"]).pack(anchor="w")
+        ctk.CTkLabel(body, text=f"Version {result['latest_version']}  ·  Installed {APP_VERSION}",
+                     font=FONTS["body"], text_color=COLORS["muted"]).pack(anchor="w", pady=(2, 12))
+        ctk.CTkLabel(body, text="Release notes", font=FONTS["btn"]).pack(anchor="w")
+        notes = ctk.CTkTextbox(body, height=125, wrap="word", font=FONTS["small"])
+        notes.pack(fill="both", expand=True, pady=(4, 12))
+        notes.insert("1.0", result.get("notes") or "No release notes provided.")
+        notes.configure(state="disabled")
+        ctk.CTkLabel(body, text="Run the installer after downloading to finish the update.",
+                     font=FONTS["small"], text_color=COLORS["muted"]).pack(anchor="w")
+        buttons = ctk.CTkFrame(body, fg_color="transparent")
+        buttons.pack(fill="x", pady=(10, 0))
+        ctk.CTkButton(buttons, text="Later", width=80, command=dialog.destroy,
+                      fg_color="transparent", border_width=1, border_color=COLORS["border"]).pack(side="right", padx=(8, 0))
+
+        def open_download():
+            if result.get("download_url"):
+                webbrowser.open(result["download_url"])
+            dialog.destroy()
+
+        ctk.CTkButton(buttons, text="Download installer", command=open_download,
+                      state="normal" if result.get("download_url") else "disabled",
+                      fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"]).pack(side="right")
 
     # ---- Tool launchers (unchanged) ----
     def launch_file_organizer_interface(self):
