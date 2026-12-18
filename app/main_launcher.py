@@ -30,7 +30,7 @@ from app.common.updater import UpdateChecker
 from app.common.version import APP_VERSION, APP_BUILD
 from app.common.theme import COLORS, FONTS
 from app.common.ui import build_tool_heading
-from app.common.branding import brand_asset
+from app.common.branding import brand_asset, configure_windows_app_identity
 
 org_params = list(inspect.signature(UniversalFileOrganizer.__init__).parameters.keys())
 HAS_PARENT = len(org_params) >= 2
@@ -508,6 +508,7 @@ class ApplicationHub:
 
 
 if __name__ == "__main__":
+    configure_windows_app_identity()
     window = ctk.CTk()
     ApplicationHub(window)
     window.mainloop()
