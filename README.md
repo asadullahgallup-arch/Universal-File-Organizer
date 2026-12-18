@@ -1,15 +1,21 @@
-# Field Operations Toolkit
+# Survey Operations Toolkit
 
-A Windows desktop application that organizes files from an Excel worksheet in a few clicks.
+A Windows desktop application for preparing client deliverables and processing survey datasets in batches.
 
-## What it does
+## Workflows
 
-1. Select the folder containing your files and a destination folder.
-2. Select an Excel workbook, worksheet, and the column containing the file names.
-3. Optionally choose up to five Excel columns to create the destination folder structure.
-4. Choose exact, prefix, or contains matching, then copy or move the matching files.
+### File Management
 
-The app produces a timestamped Excel report of copied, moved, missing, skipped, and failed rows. Existing destination files are never overwritten: a numbered suffix is added instead.
+- **File Organizer** matches spreadsheet rows to files, organizes them into folders, and produces an operation report.
+- **Client File Prep** copies local files or downloads dataset links using project-specific filename templates.
+
+### Dataset Workflows
+
+- **Split Dataset** creates a separate file for each value in a selected column. For Excel files it retains cell fonts, fills, borders, alignment, number formats, row heights, and column widths from the first worksheet. CSV files have no formatting. Legacy XLS files are exported as XLSX and use their stored cell values.
+- **Merge Datasets** combines multiple Excel or CSV files into one workbook, optionally using a common key.
+- **Reconcile Datasets** compares two datasets by key and exports matched, missing, new, and duplicate records with a summary.
+
+For routine filtering, finding IDs, and removing duplicates in a single sheet, use Excel's built-in tools.
 
 ## Prepare client-named files
 
@@ -40,32 +46,26 @@ python main.py
 
 ```powershell
 pip install pyinstaller
-pyinstaller --noconfirm "Universal File Organizer.spec"
+pyinstaller --noconfirm "Survey_Operations_Toolkit.spec"
 ```
 
-The distributable will be in `dist\Universal File Organizer`. Share the generated installer with teammates rather than only the internal `.exe` file.
+The application folder is `dist\Survey Operations Toolkit`. Keep the entire folder together.
 
 ## Build the setup installer locally
 
-Install [Inno Setup](https://jrsoftware.org/isinfo.php), build the PyInstaller folder, then run:
+Install [Inno Setup](https://jrsoftware.org/isinfo.php), build the application as shown above, then run
 
 ```powershell
-pyinstaller --noconfirm "Universal File Organizer.spec"
 iscc installer.iss
 ```
 
-The setup executable will be generated in `dist`. It creates a Start Menu entry, an optional desktop shortcut, and an uninstaller.
+The setup executable is generated in `dist` and includes Start Menu and optional desktop shortcuts.
 
-## Publish a team update through GitHub Releases
+## Publish a team update
 
-This project includes a GitHub Actions workflow that builds and attaches the Windows app whenever you publish a GitHub Release.
-
-1. Create a **private** GitHub repository and upload this project.
+1. Update `APP_VERSION` in `app/common/version.py`, then commit and push the project.
 2. On GitHub, open **Releases** → **Draft a new release**.
-3. Create a tag that matches the version in `app/version.py`, for example `v1.0.2`.
-4. Add short release notes and click **Publish release**.
-5. Wait for the **Build Windows release** workflow to complete, then send teammates the ZIP attached to that release.
+3. Create a matching tag, such as `v1.0.6`, add release notes, and publish.
+4. Wait for **Build Windows release** to finish. The workflow attaches the installer to the release.
 
-For every update, increase `APP_VERSION`, commit and push your code, then publish a new release tag. Team members can enable GitHub's release notifications by watching the repository and choosing **Custom** → **Releases**.
-
-The app also checks GitHub automatically shortly after it opens and displays an update prompt when a newer published release exists. Teammates can use **Settings** → **Check for Updates** at any time. The button opens the newest release download; they should close the app and replace their existing installed application folder after downloading it.
+Team members can use **Settings** → **Check for Updates** to check for a newer published version.

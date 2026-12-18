@@ -15,7 +15,7 @@ class MergeExcelFrame(ctk.CTkFrame):
         self._build_ui()
 
     def _build_ui(self):
-        build_tool_heading(self, "Excel Tools", "Merge Excel Files", "Combine multiple Excel or CSV datasets into one workbook.")
+        build_tool_heading(self, "Dataset Workflows", "Merge Datasets", "Combine multiple Excel or CSV datasets into one workbook.")
         ctk.CTkLabel(self, text="Select Excel/CSV files:", font=FONTS["body"]).pack(anchor="w", padx=20)
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
         btn_frame.pack(fill="x", padx=20, pady=5)

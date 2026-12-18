@@ -1,63 +1,53 @@
-import os
+from pathlib import Path
+
 import pandas as pd
 
+from app.separator.excel_split import split_excel
+
+
 def get_file_columns(file_path):
-    """
-    Reads only the column headers of an Excel or CSV file 
-    without loading the full data into memory.
-    """
-    if not os.path.exists(file_path):
+    """Read the first row of a CSV or Excel file."""
+    path = Path(file_path)
+    if not path.is_file() or path.suffix.lower() not in (".csv", ".xlsx", ".xls"):
         return []
     try:
-        if file_path.endswith('.csv'):
-            df = pd.read_csv(file_path, nrows=0)
-        elif file_path.endswith(('.xlsx', '.xls')):
-            df = pd.read_excel(file_path, nrows=0)
+        if path.suffix.lower() == ".csv":
+            frame = pd.read_csv(path, nrows=0)
         else:
-            return []
-        return list(df.columns)
+            frame = pd.read_excel(path, nrows=0)
+        return [str(column) for column in frame.columns]
     except Exception:
         return []
 
+
 def split_file_by_column(file_path, target_column, output_dir):
-    """
-    Reads a master Excel/CSV file and splits it into multiple files 
-    based on the unique categories found inside the target_column.
-    """
-    if not os.path.exists(file_path):
+    """Split a dataset, retaining Excel cell styles and worksheet dimensions."""
+    path = Path(file_path)
+    if not path.is_file():
         return False, "Selected master file does not exist."
-        
+    if path.suffix.lower() not in (".csv", ".xlsx", ".xls"):
+        return False, "Unsupported file format. Please use CSV, XLSX, or XLS."
+
     try:
-        if file_path.endswith('.csv'):
-            df = pd.read_csv(file_path)
-        elif file_path.endswith(('.xlsx', '.xls')):
-            df = pd.read_excel(file_path)
+        column_name = "".join(c for c in str(target_column) if c.isalnum() or c in " _-").strip() or "Column"
+        destination = Path(output_dir) / f"Separated_{column_name}_Files"
+        if path.suffix.lower() != ".csv":
+            count = split_excel(path, target_column, destination)
         else:
-            return False, "Unsupported file format. Please use CSV or Excel (.xlsx)."
-
-        if target_column not in df.columns:
-            return False, f"Column '{target_column}' not found."
-
-        unique_values = df[target_column].dropna().unique()
-
-        # Create a unique subfolder inside the USER-SELECTED output folder
-        final_output_dir = os.path.join(output_dir, f"Separated_{target_column}_Files")
-        os.makedirs(final_output_dir, exist_ok=True)
-
-        for val in unique_values:
-            safe_val_name = "".join([c for c in str(val) if c.isalnum() or c in ' _-']).strip()
-            filtered_df = df[df[target_column] == val]
-            
-            file_root, file_extension = os.path.splitext(os.path.basename(file_path))
-            new_filename = f"{safe_val_name}_Division{file_extension}"
-            output_file_path = os.path.join(final_output_dir, new_filename)
-
-            if file_extension == '.csv':
-                filtered_df.to_csv(output_file_path, index=False)
-            else:
-                filtered_df.to_excel(output_file_path, index=False)
-
-        return True, f"Successfully split data into {len(unique_values)} files inside: \n{final_output_dir}"
-
-    except Exception as e:
-        return False, f"An unexpected processing error occurred: {str(e)}"
+            frame = pd.read_csv(path)
+            if target_column not in frame.columns:
+                return False, f"Column '{target_column}' not found."
+            destination.mkdir(parents=True, exist_ok=True)
+            values = frame[target_column].dropna().unique()
+            for value in values:
+                name = "".join(c for c in str(value) if c.isalnum() or c in " _-").strip() or "Unnamed"
+                output = destination / f"{name}_Division.csv"
+                counter = 2
+                while output.exists():
+                    output = destination / f"{name}_Division_{counter}.csv"
+                    counter += 1
+                frame[frame[target_column] == value].to_csv(output, index=False)
+            count = len(values)
+        return True, f"Successfully split data into {count} files inside:\n{destination}"
+    except Exception as error:
+        return False, f"Could not split the file: {error}"

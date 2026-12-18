@@ -1,6 +1,6 @@
 #define MyAppName "Survey Operations Toolkit"
 #ifndef MyAppVersion
-#define MyAppVersion "1.0.5"
+#define MyAppVersion "1.0.6"
 #endif
 #define MyAppPublisher "MA Software"
 #define MyAppExeName "Survey Operations Toolkit.exe"

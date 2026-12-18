@@ -25,14 +25,12 @@ from app.organizer.gui import UniversalFileOrganizer
 from app.separator.separator import split_file_by_column, get_file_columns
 from app.excel_tools.merge_excel_ui import MergeExcelFrame
 from app.excel_tools.compare_excel_ui import CompareExcelFrame
-from app.excel_tools.remove_duplicates_ui import RemoveDuplicatesFrame
-from app.excel_tools.search_ids_ui import SearchIDsFrame
-from app.excel_tools.filter_data_ui import FilterDataFrame
 from app.file_tools.client_file_prep_ui import ClientFilePrepFrame
 from app.common.updater import UpdateChecker
 from app.common.version import APP_VERSION, APP_BUILD
 from app.common.theme import COLORS, FONTS
 from app.common.ui import build_tool_heading
+from app.common.branding import brand_asset
 
 org_params = list(inspect.signature(UniversalFileOrganizer.__init__).parameters.keys())
 HAS_PARENT = len(org_params) >= 2
@@ -115,6 +113,11 @@ class ApplicationHub:
         self.root.geometry("900x620")
         self.root.minsize(800, 550)
         self.root.app_hub = self
+        try:
+            self.root.iconbitmap(str(brand_asset("app.ico")))
+        except tk.TclError:
+            pass
+        self._brand_logo = tk.PhotoImage(master=self.root, file=str(brand_asset("survey-mark-48.png")))
 
         self.appearance_mode = tk.StringVar(value="System")
         self.color_theme = tk.StringVar(value="blue")
@@ -137,8 +140,8 @@ class ApplicationHub:
 
         header = ctk.CTkFrame(self.root, fg_color="transparent")
         header.pack(fill="x", padx=24, pady=(18, 14))
-        ctk.CTkLabel(header, text="SOT", width=48, height=48, corner_radius=13,
-                     fg_color=COLORS["primary"], text_color="white", font=FONTS["btn"]).pack(side="left", padx=(0, 12))
+        ctk.CTkLabel(header, text="", image=self._brand_logo, width=48, height=48,
+                     fg_color="transparent").pack(side="left", padx=(0, 12))
         brand = ctk.CTkFrame(header, fg_color="transparent")
         brand.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(brand, text="Survey Operations Toolkit", font=FONTS["title"],
@@ -163,7 +166,7 @@ class ApplicationHub:
         ctk.CTkLabel(sidebar, text="WORKSPACE", font=FONTS["eyebrow"],
                      text_color=COLORS["muted"]).pack(anchor="w", padx=10, pady=(4, 12))
         self._sidebar_buttons = {}
-        for key, label in [("file_mgmt", "File Management"), ("excel_tools", "Excel Tools")]:
+        for key, label in [("file_mgmt", "File Management"), ("excel_tools", "Dataset Workflows")]:
             btn = ctk.CTkButton(
                 sidebar, text=label, font=FONTS["btn"], height=36, corner_radius=8,
                 fg_color="transparent", text_color=(COLORS["text_light"], COLORS["text_dark"]),
@@ -194,7 +197,7 @@ class ApplicationHub:
         tools = self._get_tools_for_category(category_key)
         title, subtitle = {
             "file_mgmt": ("File Management", "Organize project files and prepare client deliverables."),
-            "excel_tools": ("Excel Tools", "Prepare, compare, and review spreadsheet data."),
+            "excel_tools": ("Dataset Workflows", "Split, combine, and reconcile multiple datasets."),
         }.get(category_key, ("Tools", "Choose a tool to get started."))
         ctk.CTkLabel(self._content_frame, text=title, font=FONTS["section"],
                      text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8, pady=(4, 0))
@@ -231,30 +234,21 @@ class ApplicationHub:
                 ("📂", "File Organizer",
                  "Match spreadsheet rows to files, organize them into folders, and save an operation report.",
                  self.launch_file_organizer_interface),
-                ("📊", "File Splitter",
-                 "Create a separate Excel or CSV file for each value in a selected column.",
-                 self.launch_file_separator_interface),
                 ("🏷️", "Client File Prep",
                  "Copy files or download dataset links using a client filename pattern, then review the operation report.",
                  self.launch_client_file_prep_interface),
             ]
         elif key == "excel_tools":
             return [
-                ("🧩", "Merge Excel",
+                ("📊", "Split Dataset",
+                 "Create a separate Excel or CSV file for each value in a selected column.",
+                 self.launch_file_separator_interface),
+                ("🧩", "Merge Datasets",
                  "Combine multiple Excel or CSV files into one workbook, with an optional key column.",
                  self.launch_merge_excel_interface),
-                ("🔍", "Compare Excel",
+                ("🔍", "Reconcile Datasets",
                  "Review matching and unmatched records across two Excel or CSV files.",
                  self.launch_compare_excel_interface),
-                ("🗑️", "Remove Duplicates",
-                 "Remove repeated rows from a spreadsheet and save a cleaned copy.",
-                 self.launch_remove_duplicates_interface),
-                ("🔎", "Search IDs",
-                 "Find selected IDs in a dataset and export the matching rows.",
-                 self.launch_search_ids_interface),
-                ("📋", "Filter Data",
-                 "Keep rows that match conditions such as equals, contains, or greater than.",
-                 self.launch_filter_data_interface),
             ]
         return []
 
@@ -365,18 +359,6 @@ class ApplicationHub:
         self.clear_window()
         self._build_tool_wrapper(CompareExcelFrame)
 
-    def launch_remove_duplicates_interface(self):
-        self.clear_window()
-        self._build_tool_wrapper(RemoveDuplicatesFrame)
-
-    def launch_search_ids_interface(self):
-        self.clear_window()
-        self._build_tool_wrapper(SearchIDsFrame)
-
-    def launch_filter_data_interface(self):
-        self.clear_window()
-        self._build_tool_wrapper(FilterDataFrame)
-
     def launch_client_file_prep_interface(self):
         self.clear_window()
         self._build_tool_wrapper(ClientFilePrepFrame)
@@ -389,7 +371,7 @@ class ApplicationHub:
 
     def _build_separator_ui(self):
         self._build_navigation()
-        build_tool_heading(self.root, "File Management", "File Splitter", "Create a separate file for each value in a selected column.")
+        build_tool_heading(self.root, "Dataset Workflows", "Split Dataset", "Create a separate file for each value in a selected column.")
 
         card_frame = BidirectionalScrollableFrame(self.root, corner_radius=14, border_width=1,
                                                   border_color=(COLORS["accent_light"], COLORS["accent_dark"]))

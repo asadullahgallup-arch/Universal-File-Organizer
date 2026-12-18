@@ -16,8 +16,11 @@ def compare_excel_files(file_a, file_b, key_column, output_dir):
     """
     try:
         # Read both files
-        df_a = pd.read_excel(file_a)
-        df_b = pd.read_excel(file_b)
+        def read_dataset(path):
+            return pd.read_csv(path) if os.path.splitext(path)[1].lower() == ".csv" else pd.read_excel(path)
+
+        df_a = read_dataset(file_a)
+        df_b = read_dataset(file_b)
 
         if key_column not in df_a.columns:
             return False, f"Column '{key_column}' not found in the first file."

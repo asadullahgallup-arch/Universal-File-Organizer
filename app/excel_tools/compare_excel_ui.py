@@ -16,7 +16,7 @@ class CompareExcelFrame(ctk.CTkFrame):
         self._build_ui()
 
     def _build_ui(self):
-        build_tool_heading(self, "Excel Tools", "Compare Excel Files", "Review matching and unmatched records across two datasets.")
+        build_tool_heading(self, "Dataset Workflows", "Reconcile Datasets", "Review matching and unmatched records across two datasets.")
 
         for label, var, browse_cmd in [
             ("First file (reference):", self.file_a, self._browse_a),
@@ -56,8 +56,8 @@ class CompareExcelFrame(ctk.CTkFrame):
         self.status = ctk.CTkLabel(self, text="", font=FONTS["body"], text_color=COLORS["muted"])
         self.status.pack(pady=10)
 
-    def _browse_a(self): self.file_a.set(filedialog.askopenfilename(filetypes=[("Excel files", "*.xlsx *.xls")]) or self.file_a.get())
-    def _browse_b(self): self.file_b.set(filedialog.askopenfilename(filetypes=[("Excel files", "*.xlsx *.xls")]) or self.file_b.get())
+    def _browse_a(self): self.file_a.set(filedialog.askopenfilename(filetypes=[("Excel/CSV files", "*.xlsx *.xls *.csv")]) or self.file_a.get())
+    def _browse_b(self): self.file_b.set(filedialog.askopenfilename(filetypes=[("Excel/CSV files", "*.xlsx *.xls *.csv")]) or self.file_b.get())
 
     def _clear(self):
         self.file_a.set(""); self.file_b.set(""); self.key.set(""); self.output.set("")
