@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 import tkinter as tk
 import os
 import sys
@@ -15,6 +15,7 @@ from app.common.profile_manager import ProfileManager
 from app.common.version import APP_NAME, APP_FULL_VERSION
 from app.common.version import APP_VERSION
 from app.common.updater import UpdateChecker
+from app.common.theme import COLORS, FONTS
 
 
 class UniversalFileOrganizer(ctk.CTkFrame):
@@ -27,10 +28,10 @@ class UniversalFileOrganizer(ctk.CTkFrame):
             self.root = parent
             self.is_standalone = False
 
-        super().__init__(self.root)
+        super().__init__(self.root, fg_color="transparent")
 
         if self.is_standalone:
-            self.root.title("Field Data Organizer")
+            self.root.title("File Organizer")          # Updated title
             self.root.geometry("1280x850")
             self.root.minsize(1100, 750)
             try:
@@ -78,7 +79,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.progress_value = ctk.DoubleVar(value=0)
         self.status_text = ctk.StringVar(value="Ready")
         self.header_status = ctk.StringVar(value="🟢 System Ready")
-        self.bottom_status = ctk.StringVar(value="Field Data Organizer | Ready")
+        self.bottom_status = ctk.StringVar(value="File Organizer | Ready")   # Updated
         self.current_file = ctk.StringVar(value="-")
         self.processed_files = ctk.StringVar(value="0")
         self.copied_files = ctk.StringVar(value="0")
@@ -90,33 +91,36 @@ class UniversalFileOrganizer(ctk.CTkFrame):
 
         self._build_header(parent)
         self._build_tabs(parent)
+        self.update_configuration_summary()
         self._build_status_bar(parent)
         self.after(100, self._poll_ui_events)
 
     def _build_header(self, parent):
-        header = ctk.CTkFrame(parent, corner_radius=15)
-        header.pack(fill="x", padx=30, pady=20)
+        header = ctk.CTkFrame(parent, fg_color=(COLORS["card_light"], COLORS["card_dark"]),
+                              border_width=1, border_color=COLORS["border"], corner_radius=14)
+        header.pack(fill="x", padx=24, pady=(12, 8))
 
         if not self.is_standalone:
-            back_btn = ctk.CTkButton(
-                header, text="← Return to Menu", width=130, height=32,
-                font=("Segoe UI", 12, "bold"),
-                fg_color=("#E2E8F0", "#2D3748"),
-                text_color=("#2D3748", "#E2E8F0"),
-                hover_color=("#CBD5E1", "#4A5568"),
-                corner_radius=8,
-                command=self.go_back_to_launcher
-            )
-            back_btn.pack(anchor="nw", padx=10, pady=(10, 5))
+            ctk.CTkButton(header, text="← Dashboard", width=105, height=28,
+                          font=FONTS["small"], fg_color="transparent",
+                          text_color=COLORS["selection_text"], hover_color=COLORS["surface"],
+                          command=self.go_back_to_launcher).pack(anchor="w", padx=16, pady=(8, 0))
 
-        ctk.CTkLabel(header, text="📁 Field Data Organizer",
-                     font=("Segoe UI",32,"bold")).pack(pady=(15,5))
-        ctk.CTkLabel(header, text="Smart Data Management Automation Tool\n"
-                    "Excel Driven | Intelligent Matching | Duplicate Control",
-                     font=("Segoe UI",15)).pack()
-        self.app_status = ctk.CTkLabel(header, textvariable=self.header_status,
-                                       font=("Segoe UI",14,"bold"))
-        self.app_status.pack(pady=10)
+        row = ctk.CTkFrame(header, fg_color="transparent")
+        row.pack(fill="x", padx=16, pady=(4, 12))
+        ctk.CTkLabel(row, text="FO", width=40, height=40, corner_radius=10,
+                     fg_color=COLORS["selection"], text_color=COLORS["selection_text"],
+                     font=FONTS["btn"]).pack(side="left", padx=(0, 12))
+        title = ctk.CTkFrame(row, fg_color="transparent")
+        title.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(title, text="File Organizer", font=FONTS["title"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w")
+        ctk.CTkLabel(title, text="Match files to spreadsheet rows and organize the results.",
+                     font=FONTS["small"], text_color=COLORS["muted"]).pack(anchor="w")
+        self.app_status = ctk.CTkLabel(row, textvariable=self.header_status, font=FONTS["small"],
+                                       fg_color=COLORS["selection"], text_color=COLORS["selection_text"],
+                                       corner_radius=8, width=110, height=28)
+        self.app_status.pack(side="right", padx=(8, 0))
 
     def _build_status_bar(self, parent):
         self.status_bar = ctk.CTkLabel(parent, textvariable=self.bottom_status,
@@ -124,17 +128,21 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.status_bar.pack(fill="x", padx=20, pady=(0,8))
 
     def _build_tabs(self, parent):
-        self.tabview = ctk.CTkTabview(parent, width=1150, height=650, corner_radius=15)
+        self.tabview = ctk.CTkTabview(parent, width=700, height=420, corner_radius=14,
+                                      fg_color=(COLORS["card_light"], COLORS["card_dark"]))
         self.tabview.configure(
-            segmented_button_fg_color=("#e5e7eb", "#1f2937"),
-            segmented_button_selected_color=("#3b82f6", "#2563eb"),
-            segmented_button_selected_hover_color=("#60a5fa", "#1d4ed8")
+            segmented_button_fg_color=COLORS["segment"],
+            segmented_button_unselected_color=COLORS["segment"],
+            segmented_button_unselected_hover_color=COLORS["primary_hover"],
+            segmented_button_selected_color=COLORS["primary"],
+            segmented_button_selected_hover_color=COLORS["primary_hover"],
+            text_color="white"
         )
-        self.tabview.pack(padx=30, pady=30, fill="both", expand=True)
+        self.tabview.pack(padx=24, pady=(0, 10), fill="both", expand=True)
 
-        self.project_tab = self.tabview.add("📁 Project")
-        self.organization_tab = self.tabview.add("⚙ Organization")
-        self.reports_tab = self.tabview.add("📊 Reports")
+        self.project_tab = self.tabview.add("Project")
+        self.organization_tab = self.tabview.add("Organization")
+        self.reports_tab = self.tabview.add("Reports")
 
         self._build_project_tab()
         self._build_organization_tab()
@@ -157,45 +165,44 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.create_project_tab()
 
     def create_project_tab(self):
-        self.project_frame = ctk.CTkScrollableFrame(self.project_tab)
-        self.project_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        self.project_frame = ctk.CTkScrollableFrame(self.project_tab, fg_color="transparent")
+        self.project_frame.pack(fill="both", expand=True, padx=10, pady=8)
 
-        ctk.CTkLabel(self.project_frame, text="📁 Project Setup",
-                     font=("Segoe UI",24,"bold")).pack(pady=(15,25))
+        ctk.CTkLabel(self.project_frame, text="Project setup", font=FONTS["section"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8, pady=(4, 2))
+        ctk.CTkLabel(self.project_frame, text="Choose the folders and workbook for this job.",
+                     font=FONTS["small"], text_color=COLORS["muted"]).pack(anchor="w", padx=8, pady=(0, 8))
 
-        folder_card = ctk.CTkFrame(self.project_frame)
-        folder_card.pack(fill="x", padx=40, pady=10)
-        ctk.CTkLabel(folder_card, text="📂 Folder Configuration",
-                     font=("Segoe UI",18,"bold")).pack(pady=15)
-        self.create_path_row(folder_card, "Source Folder", self.source_folder, self.select_source_folder)
-        self.create_path_row(folder_card, "Destination Folder", self.destination_folder, self.select_destination_folder)
+        folder_card = self._section_card(self.project_frame, "Folders")
+        self.create_path_row(folder_card, "Source folder", self.source_folder, self.select_source_folder)
+        self.create_path_row(folder_card, "Destination folder", self.destination_folder, self.select_destination_folder)
 
-        excel_card = ctk.CTkFrame(self.project_frame)
-        excel_card.pack(fill="x", padx=40, pady=10)
-        ctk.CTkLabel(excel_card, text="📊 Excel Configuration",
-                     font=("Segoe UI",18,"bold")).pack(pady=15)
-        self.create_path_row(excel_card, "Excel File", self.excel_file, self.select_excel_file)
-        ctk.CTkLabel(excel_card, text="Excel Sheet").pack(pady=(15,5))
-        self.sheet_dropdown = ctk.CTkComboBox(excel_card, values=[], width=500, command=self.load_columns)
-        self.sheet_dropdown.pack(pady=10)
+        excel_card = self._section_card(self.project_frame, "Spreadsheet")
+        self.create_path_row(excel_card, "Excel file", self.excel_file, self.select_excel_file)
+        sheet_row = ctk.CTkFrame(excel_card, fg_color="transparent")
+        sheet_row.pack(fill="x", padx=14, pady=(2, 12))
+        ctk.CTkLabel(sheet_row, text="Worksheet", width=120, anchor="w", font=FONTS["body"]).pack(side="left")
+        self.sheet_dropdown = ctk.CTkComboBox(sheet_row, values=[], command=self.load_columns)
+        self.sheet_dropdown.pack(side="left", fill="x", expand=True)
+        self.sheet_dropdown.set("Select worksheet")
 
-        action_card = ctk.CTkFrame(self.project_frame)
-        action_card.pack(fill="x", padx=40, pady=20)
-        ctk.CTkLabel(action_card, text="💾 Project Management",
-                     font=("Segoe UI",18,"bold")).pack(pady=15)
-        button_frame = ctk.CTkFrame(action_card, fg_color="transparent")
-        button_frame.pack(pady=10)
-        ctk.CTkButton(button_frame, text="💾 Save Project", width=180, height=40,
-                      command=self.save_project).pack(side="left", padx=15)
-        ctk.CTkButton(button_frame, text="📂 Load Project", width=180, height=40,
-                      command=self.load_project).pack(side="left", padx=15)
-        ctk.CTkButton(button_frame, text="🗑️  Clear All", width=180, height=40,
-                      font=("Segoe UI", 13),
-                      fg_color=("#E2E8F0", "#2D3748"),
-                      text_color=("#2D3748", "#E2E8F0"),
-                      hover_color=("#CBD5E1", "#4A5568"),
-                      corner_radius=10,
-                      command=self.clear_all_fields).pack(side="left", padx=15)
+        action_card = self._section_card(self.project_frame, "Project settings")
+        buttons = ctk.CTkFrame(action_card, fg_color="transparent")
+        buttons.pack(fill="x", padx=14, pady=(2, 14))
+        ctk.CTkButton(buttons, text="Save Project", width=110, command=self.save_project,
+                      fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"]).pack(side="left", padx=(0, 8))
+        for label, command in [("Load Project", self.load_project), ("Clear All", self.clear_all_fields)]:
+            ctk.CTkButton(buttons, text=label, width=100, fg_color="transparent",
+                          border_width=1, border_color=COLORS["border"], text_color=COLORS["selection_text"],
+                          hover_color=COLORS["surface"], command=command).pack(side="left", padx=(0, 8))
+
+    def _section_card(self, parent, title):
+        card = ctk.CTkFrame(parent, fg_color=COLORS["surface"], border_width=1,
+                            border_color=COLORS["border"], corner_radius=12)
+        card.pack(fill="x", padx=8, pady=6)
+        ctk.CTkLabel(card, text=title, font=FONTS["heading"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=14, pady=(12, 4))
+        return card
 
     def clear_all_fields(self):
         self.source_folder.set("")
@@ -203,7 +210,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.excel_file.set("")
         self.sheet_names = []
         self.sheet_dropdown.configure(values=[])
-        self.sheet_dropdown.set("")
+        self.sheet_dropdown.set("Select worksheet")
         self.columns = []
         if hasattr(self, "file_column_dropdown"):
             self.file_column_dropdown.configure(values=[])
@@ -225,7 +232,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
             self.progress_bar.set(0)
         self.status_text.set("Ready")
         self.header_status.set("🟢 System Ready")
-        self.bottom_status.set("Field Data Organizer | Ready")
+        self.bottom_status.set("File Organizer | Ready")
         self.current_file.set("-")
         self.total_files_value.set("0")
         self.copied_files_value.set("0")
@@ -237,11 +244,12 @@ class UniversalFileOrganizer(ctk.CTkFrame):
             self.start_button.configure(state="normal")
 
     def create_path_row(self, parent, label_text, variable, command):
-        frame = ctk.CTkFrame(parent)
-        frame.pack(fill="x", padx=40, pady=10)
-        ctk.CTkLabel(frame, text=label_text, width=170).pack(side="left", padx=10)
-        ctk.CTkEntry(frame, textvariable=variable, width=500).pack(side="left", padx=10)
-        ctk.CTkButton(frame, text="Browse", command=command).pack(side="left")
+        frame = ctk.CTkFrame(parent, fg_color="transparent")
+        frame.pack(fill="x", padx=14, pady=(2, 8))
+        ctk.CTkLabel(frame, text=label_text, width=120, anchor="w", font=FONTS["body"]).pack(side="left")
+        ctk.CTkEntry(frame, textvariable=variable, height=32).pack(side="left", fill="x", expand=True, padx=(0, 8))
+        ctk.CTkButton(frame, text="Browse", width=82, height=32, command=command,
+                      fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"]).pack(side="right")
 
     def select_source_folder(self):
         folder = filedialog.askdirectory()
@@ -275,101 +283,96 @@ class UniversalFileOrganizer(ctk.CTkFrame):
 
     def test_indexer(self):
         if not self.source_folder.get():
-            print("Please select a source folder first.")
+            messagebox.showwarning("Source folder required", "Choose a source folder on the Project tab first.")
             return
-        file_type = self.file_type_dropdown.get()
-        index = self.indexer.build_index(self.source_folder.get(), file_type)
-        matcher = FileMatcher(index)
-        print("\nTesting Matcher\n")
-        mode = self.matching_dropdown.get()
-        test_value = input("Enter filename to search: ")
-        results = matcher.find_files(test_value, mode)
-        if not results:
-            print("\nNo matching files found.")
-        else:
-            print(f"\nFound {len(results)} file(s):\n")
-            for file in results:
-                print(file)
-        print("\n--------------------------------")
-        print(f"Indexed {len(index)} unique file names")
-        print("--------------------------------")
-        for key, files in list(index.items())[:10]:
-            print(f"\n{key}")
-            for file in files:
-                print(f"   └── {file}")
+        search = simpledialog.askstring("Test indexer", "Enter a filename to match:", parent=self)
+        if not search:
+            return
+        try:
+            index = self.indexer.build_index(self.source_folder.get(), self.file_type_dropdown.get())
+            matches = FileMatcher(index).find_files(search, self.matching_dropdown.get())
+            paths = "\n".join(str(path) for path in matches[:10])
+            detail = f"Found {len(matches)} matching file(s)."
+            if paths:
+                detail += "\n\n" + paths
+            if len(matches) > 10:
+                detail += "\nAdditional matches are not shown."
+            messagebox.showinfo("Test indexer", detail, parent=self)
+        except OSError as error:
+            messagebox.showerror("Could not index files", str(error), parent=self)
 
     # ========== Organization Tab ==========
     def _build_organization_tab(self):
         self.create_organization_tab()
 
     def create_organization_tab(self):
-        self.organization_frame = ctk.CTkScrollableFrame(self.organization_tab)
-        self.organization_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        self.organization_frame = ctk.CTkScrollableFrame(self.organization_tab, fg_color="transparent")
+        self.organization_frame.pack(fill="both", expand=True, padx=10, pady=8)
 
-        ctk.CTkLabel(self.organization_frame, text="⚙ Organization Configuration",
-                     font=("Segoe UI",26,"bold")).pack(pady=(10,25))
+        ctk.CTkLabel(self.organization_frame, text="Organization rules", font=FONTS["section"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8, pady=(4, 10))
 
         main_frame = ctk.CTkFrame(self.organization_frame, fg_color="transparent")
         main_frame.pack(fill="both", expand=True)
         main_frame.grid_columnconfigure(0, weight=3)
         main_frame.grid_columnconfigure(1, weight=2)
 
-        config_frame = ctk.CTkFrame(main_frame)
+        config_frame = ctk.CTkFrame(main_frame, fg_color=COLORS["surface"], border_width=1, border_color=COLORS["border"])
         config_frame.grid(row=0, column=0, padx=10, pady=10, sticky="nsew")
 
-        ctk.CTkLabel(config_frame, text="📂 File Processing Rules",
+        ctk.CTkLabel(config_frame, text="File processing rules",
                      font=("Segoe UI",18,"bold")).pack(pady=15)
         ctk.CTkLabel(config_frame, text="File Type").pack()
-        self.file_type_dropdown = ctk.CTkComboBox(config_frame, values=list(FILE_TYPES.keys()), width=420)
+        self.file_type_dropdown = ctk.CTkComboBox(config_frame, values=list(FILE_TYPES.keys()), width=300)
         self.file_type_dropdown.pack(pady=8)
         self.file_type_dropdown.set("Audio")
 
         ctk.CTkLabel(config_frame, text="Duplicate Handling").pack()
-        self.duplicate_dropdown = ctk.CTkComboBox(config_frame, values=DUPLICATE_MODES, width=420)
+        self.duplicate_dropdown = ctk.CTkComboBox(config_frame, values=DUPLICATE_MODES, width=300)
         self.duplicate_dropdown.pack(pady=8)
         self.duplicate_dropdown.set("Copy All")
 
         ctk.CTkLabel(config_frame, text="Operation").pack()
-        self.operation_dropdown = ctk.CTkComboBox(config_frame, values=["Copy", "Move"], width=420)
+        self.operation_dropdown = ctk.CTkComboBox(config_frame, values=["Copy", "Move"], width=300)
         self.operation_dropdown.pack(pady=8)
         self.operation_dropdown.set("Copy")
 
         ctk.CTkFrame(config_frame, height=2).pack(fill="x", padx=20, pady=15)
 
-        ctk.CTkLabel(config_frame, text="🔍 Matching Rules",
+        ctk.CTkLabel(config_frame, text="Matching rules",
                      font=("Segoe UI",18,"bold")).pack(pady=(25,15))
         ctk.CTkLabel(config_frame, text="Matching Mode").pack()
-        self.matching_dropdown = ctk.CTkComboBox(config_frame, values=MATCHING_MODES, width=420)
+        self.matching_dropdown = ctk.CTkComboBox(config_frame, values=MATCHING_MODES, width=300)
         self.matching_dropdown.pack(pady=8)
         self.matching_dropdown.set("Exact Match")
         ctk.CTkFrame(config_frame, height=2).pack(fill="x", padx=20, pady=15)
 
-        ctk.CTkLabel(config_frame, text="📊 Excel Mapping",
+        ctk.CTkLabel(config_frame, text="Spreadsheet mapping",
                      font=("Segoe UI",18,"bold")).pack(pady=(25,15))
         ctk.CTkLabel(config_frame, text="File Name Column").pack()
-        self.file_column_dropdown = ctk.CTkComboBox(config_frame, values=[], width=420)
+        self.file_column_dropdown = ctk.CTkComboBox(config_frame, values=[], width=300)
         self.file_column_dropdown.pack(pady=8)
         self.file_column_dropdown.set("Select File Column")
         ctk.CTkFrame(config_frame, height=2).pack(fill="x", padx=20, pady=15)
 
-        ctk.CTkLabel(config_frame, text="📁 Folder Structure",
+        ctk.CTkLabel(config_frame, text="Folder structure",
                      font=("Segoe UI",18,"bold")).pack(pady=(25,10))
         self.folder_dropdowns = []
         for i in range(1,6):
-            dropdown = ctk.CTkComboBox(config_frame, values=[], width=420)
+            dropdown = ctk.CTkComboBox(config_frame, values=[], width=300)
             dropdown.pack(pady=5)
             dropdown.set(f"Folder Level {i}")
             self.folder_dropdowns.append(dropdown)
 
-        summary_frame = ctk.CTkFrame(main_frame)
-        summary_frame.grid(sticky="nsew")
-        summary_frame.configure(width=350)
+        summary_frame = ctk.CTkFrame(main_frame, fg_color=COLORS["surface"], border_width=1, border_color=COLORS["border"])
+        summary_frame.grid(row=0, column=1, padx=10, pady=10, sticky="nsew")
+        summary_frame.configure(width=220)
 
-        ctk.CTkLabel(summary_frame, text="📋 Configuration Summary",
+        ctk.CTkLabel(summary_frame, text="Configuration summary",
                      font=("Segoe UI",18,"bold")).pack(pady=20)
         self.config_summary = ctk.CTkLabel(summary_frame, text=
             "File Type:\n-\n\nMatching Mode:\n-\n\nOperation:\n-\n\nFolder Levels:\n-",
-            justify="left", font=("Segoe UI",14))
+            justify="left", font=FONTS["body"], wraplength=210)
         self.config_summary.pack(padx=20, pady=20)
         self.ready_status = ctk.CTkLabel(summary_frame, text="🟢 Ready",
                                          font=("Segoe UI",16,"bold"))
@@ -421,67 +424,52 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.create_reports_tab()
 
     def create_reports_tab(self):
-        self.reports_frame = ctk.CTkScrollableFrame(self.reports_tab)
-        self.reports_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        self.reports_frame = ctk.CTkScrollableFrame(self.reports_tab, fg_color="transparent")
+        self.reports_frame.pack(fill="both", expand=True, padx=10, pady=8)
+        ctk.CTkLabel(self.reports_frame, text="Reports and progress", font=FONTS["section"],
+                     text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=8, pady=(4, 8))
 
-        ctk.CTkLabel(self.reports_frame, text="📊 Reports & Processing Monitor",
-                     font=("Segoe UI",24,"bold")).pack(pady=(10,25))
-
-        progress_card = ctk.CTkFrame(self.reports_frame)
-        progress_card.pack(fill="x", padx=40, pady=10)
-        ctk.CTkLabel(progress_card, text="Processing Progress",
-                     font=("Segoe UI",18,"bold")).pack(pady=15)
-        self.progress_bar = ctk.CTkProgressBar(progress_card, width=700, height=20)
-        self.progress_bar.pack(pady=15)
+        progress_card = self._section_card(self.reports_frame, "Processing progress")
+        self.progress_bar = ctk.CTkProgressBar(progress_card, height=12, progress_color=COLORS["primary"])
+        self.progress_bar.pack(fill="x", padx=14, pady=(4, 8))
         self.progress_bar.set(0)
-        ctk.CTkLabel(progress_card, textvariable=self.status_text,
-                     font=("Segoe UI",15)).pack(pady=5)
-        ctk.CTkLabel(progress_card, textvariable=self.current_file).pack(pady=5)
+        ctk.CTkLabel(progress_card, textvariable=self.status_text, font=FONTS["body"]).pack(anchor="w", padx=14)
+        ctk.CTkLabel(progress_card, textvariable=self.current_file, font=FONTS["small"],
+                     text_color=COLORS["muted"]).pack(anchor="w", padx=14, pady=(0, 8))
 
-        stats_frame = ctk.CTkFrame(progress_card, fg_color="transparent")
-        stats_frame.pack(pady=15)
-
-        total_card = ctk.CTkFrame(stats_frame, width=180, height=120, corner_radius=15)
-        total_card.pack(side="left", padx=15)
-        ctk.CTkLabel(total_card, text="Total Files", font=("Segoe UI",14)).pack(pady=5)
-        ctk.CTkLabel(total_card, textvariable=self.total_files_value,
-                     font=("Segoe UI",22,"bold")).pack()
-
-        copied_card = ctk.CTkFrame(stats_frame, width=180, height=120, corner_radius=15)
-        copied_card.pack(side="left", padx=15)
-        ctk.CTkLabel(copied_card, text="Copied Files", font=("Segoe UI",14)).pack(pady=5)
-        ctk.CTkLabel(copied_card, textvariable=self.copied_files_value,
-                     font=("Segoe UI",22,"bold")).pack()
-
-        missing_card = ctk.CTkFrame(stats_frame, width=180, height=120, corner_radius=15)
-        missing_card.pack(side="left", padx=15)
-        ctk.CTkLabel(missing_card, text="Missing Files", font=("Segoe UI",14)).pack(pady=5)
-        ctk.CTkLabel(missing_card, textvariable=self.missing_files_value,
-                     font=("Segoe UI",22,"bold")).pack()
+        stats = ctk.CTkFrame(progress_card, fg_color="transparent")
+        stats.pack(fill="x", padx=14, pady=(0, 14))
+        for column, (label, variable) in enumerate([
+            ("Total files", self.total_files_value),
+            ("Copied or moved", self.copied_files_value),
+            ("Missing", self.missing_files_value),
+        ]):
+            stats.grid_columnconfigure(column, weight=1)
+            tile = ctk.CTkFrame(stats, fg_color=(COLORS["card_light"], COLORS["card_dark"]), corner_radius=8)
+            tile.grid(row=0, column=column, sticky="ew", padx=(0, 6))
+            ctk.CTkLabel(tile, text=label, font=FONTS["small"], text_color=COLORS["muted"]).pack(anchor="w", padx=10, pady=(6, 0))
+            ctk.CTkLabel(tile, textvariable=variable, font=FONTS["heading"],
+                         text_color=(COLORS["text_light"], COLORS["text_dark"])).pack(anchor="w", padx=10, pady=(0, 6))
 
         self.report_checkbox = ctk.CTkCheckBox(
-            self.reports_frame,
-            text="Generate Processing Report After Completion",
-            variable=self.report_checkbox_var,
-            font=("Segoe UI", 14)
-        )
-        self.report_checkbox.pack(pady=(10, 5))
+            self.reports_frame, text="Generate a processing report after completion",
+            variable=self.report_checkbox_var, font=FONTS["body"])
+        self.report_checkbox.pack(anchor="w", padx=14, pady=(8, 4))
 
-        button_frame = ctk.CTkFrame(self.reports_frame, fg_color="transparent")
-        button_frame.pack(pady=15)
-        ctk.CTkButton(button_frame, text="🔍 Test Indexer", width=200, height=40,
-                      command=self.test_indexer).pack(side="left", padx=10)
-        self.start_button = ctk.CTkButton(button_frame, text="▶ Start Organization",
-                                          width=200, height=40, command=self.start_organization)
-        self.start_button.pack(side="left", padx=10)
+        buttons = ctk.CTkFrame(self.reports_frame, fg_color="transparent")
+        buttons.pack(fill="x", padx=14, pady=8)
+        ctk.CTkButton(buttons, text="Test Indexer", width=120, fg_color="transparent",
+                      border_width=1, border_color=COLORS["border"], text_color=COLORS["selection_text"],
+                      hover_color=COLORS["surface"], command=self.test_indexer).pack(side="left", padx=(0, 8))
+        self.start_button = ctk.CTkButton(buttons, text="Start Organization", width=160,
+                                          fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
+                                          command=self.start_organization)
+        self.start_button.pack(side="left")
 
-        log_card = ctk.CTkFrame(self.reports_frame)
-        log_card.pack(fill="both", expand=True, padx=40, pady=10)
-        ctk.CTkLabel(log_card, text="📜 Processing Log",
-                     font=("Segoe UI",18,"bold")).pack(pady=10)
-        self.log_box = ctk.CTkTextbox(log_card, height=180)
-        self.log_box.pack(fill="both", expand=True, padx=20, pady=10)
-        self.log_box.insert("end", "Application Ready...\n")
+        log_card = self._section_card(self.reports_frame, "Processing log")
+        self.log_box = ctk.CTkTextbox(log_card, height=160, font=FONTS["small"])
+        self.log_box.pack(fill="both", expand=True, padx=14, pady=(2, 14))
+        self.log_box.insert("end", "Application ready...\n")
         self.log_box.configure(state="disabled")
 
     # ========== Core logic (unchanged) ==========
@@ -500,7 +488,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         }
         self.start_button.configure(state="disabled")
         self.header_status.set("🟡 Processing Files...")
-        self.bottom_status.set("Field Data Organizer | Starting...")
+        self.bottom_status.set("File Organizer | Starting...")     # Updated
         threading.Thread(target=self.run_worker, daemon=True).start()
 
     def run_worker(self):
@@ -523,13 +511,13 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.start_button.configure(state="normal")
         if error:
             self.header_status.set("Processing failed")
-            self.bottom_status.set("Field Data Organizer | Processing failed")
+            self.bottom_status.set("File Organizer | Processing failed")   # Updated
             self.status_text.set("Processing failed")
             self.add_log(f"Processing failed: {error}")
             messagebox.showerror("Organization failed", error)
             return
         self.header_status.set("Completed successfully")
-        self.bottom_status.set("Field Data Organizer | Completed successfully")
+        self.bottom_status.set("File Organizer | Completed successfully")   # Updated
         self.status_text.set("Completed successfully")
 
     def check_for_updates(self, manual=True):
@@ -561,7 +549,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
                 webbrowser.open(result["download_url"])
             return
         if manual:
-            messagebox.showinfo("Field Data Organizer", result.get("reason", "You already have the latest version."))
+            messagebox.showinfo("File Organizer", result.get("reason", "You already have the latest version."))  # Updated
 
     def update_progress(self, current, total, copied, missing, current_file):
         if threading.current_thread() is not threading.main_thread():
@@ -575,7 +563,7 @@ class UniversalFileOrganizer(ctk.CTkFrame):
         self.total_files_value.set(str(total))
         self.copied_files_value.set(str(copied))
         self.missing_files_value.set(str(missing))
-        self.bottom_status.set(f"Processing: {current_file}")
+        self.bottom_status.set(f"Processing: {current_file}")     # Unchanged dynamic
         self.update_idletasks()
 
     def add_log(self, message):

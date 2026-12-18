@@ -1,7 +1,12 @@
-#define MyAppName "Field Operations Toolkit"
+#define MyAppName "Survey Operations Toolkit"
+#ifndef MyAppVersion
 #define MyAppVersion "1.0.5"
+#endif
 #define MyAppPublisher "MA Software"
-#define MyAppExeName "Field Operations Toolkit.exe"
+#define MyAppExeName "Survey Operations Toolkit.exe"
+#ifndef AppSourceDir
+#define AppSourceDir "dist\Survey Operations Toolkit"
+#endif
 
 [Setup]
 AppId={{B8E0F3F0-8C6B-4E84-9A72-1A2B3C4D5E6F}}
@@ -11,7 +16,7 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 OutputDir=dist
-OutputBaseFilename=Field_Operations_Toolkit_{#MyAppVersion}_Windows_Setup
+OutputBaseFilename=Survey_Operations_Toolkit_{#MyAppVersion}_Windows_Setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -26,7 +31,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"
 
 [Files]
-Source: "dist\Field Operations Toolkit\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#AppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

@@ -11,6 +11,12 @@ A Windows desktop application that organizes files from an Excel worksheet in a 
 
 The app produces a timestamped Excel report of copied, moved, missing, skipped, and failed rows. Existing destination files are never overwritten: a numbered suffix is added instead.
 
+## Prepare client-named files
+
+The **Client File Prep** tool creates client-ready copies from a folder of colleague-provided files or downloads files from direct HTTP/HTTPS links in an Excel or CSV dataset. Match local filenames to a dataset column, or select a link column, then build filenames with column placeholders such as `{Client ID}_{Brand}_{Model}`. Spaces and separators in the pattern are preserved. Preview the proposed names before preparing files. Original files are preserved, extensions are retained or inferred from download responses, and a CSV report records each result. Conflicting names are skipped so the client format stays exact. Saved client formats can be reused later.
+
+A ready-to-use example is in `examples/client_file_prep_demo`. Select its `sample_dataset.xlsx` and `original_files` folder to try the two naming patterns described in its README. To generate another copy, run `python -m examples.create_client_file_prep_demo --output <new-folder>` from the project root.
+
 ## Team-safe behavior
 
 - Matching is case-insensitive, which suits normal Windows file workflows.

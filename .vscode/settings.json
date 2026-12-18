@@ -23,6 +23,7 @@
         "MEIPASS",
         "messagebox",
         "METAPATH",
+        "mgmt",
         "noarchive",
         "noconfirm",
         "nowait",
@@ -38,6 +39,7 @@
         "tabview",
         "textvariable",
         "tkinter",
+        "wraplength",
         "xscrollcommand",
         "yscrollcommand"
     ]

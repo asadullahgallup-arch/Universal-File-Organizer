@@ -28,31 +28,13 @@ jobs:
           pip install -r requirements.txt pyinstaller
 
       - name: Build the application
-        run: pyinstaller --noconfirm "Field_Operations_Toolkit.spec"
+        run: pyinstaller --noconfirm "Survey_Operations_Toolkit.spec"
 
-      - name: Ensure dist directory path alignment
+      - name: Check application output
         shell: pwsh
         run: |
-          # 1. Target the dist directory
-          $DistPath = "dist"
-          
-          # 2. Automatically find any compiled directory folder that PyInstaller generated
-          $FoundFolder = Get-ChildItem -Path $DistPath -Directory | Select-Object -First 1
-          
-          if ($FoundFolder) {
-              $TargetFolderName = "Field Operations Toolkit"
-              $TargetFullPath = Join-Path $DistPath $TargetFolderName
-              
-              # 3. If the folder name doesn't match the space-separated requirement, clone it safely
-              if ($FoundFolder.Name -ne $TargetFolderName) {
-                  Write-Host "Aligning folder paths: Copying '$($FoundFolder.FullName)' to '$TargetFullPath'"
-                  Copy-Item -Path $FoundFolder.FullName -Destination $TargetFullPath -Recurse -Force
-              } else {
-                  Write-Host "Folder structure already aligned perfectly."
-              }
-          } else {
-              Write-Error "PyInstaller failed to output a built folder inside the dist directory!"
-              exit 1
+          if (-not (Test-Path -LiteralPath 'dist/Survey Operations Toolkit/Survey Operations Toolkit.exe')) {
+              throw 'Expected application executable was not built.'
           }
 
       - name: Install Inno Setup
@@ -61,21 +43,16 @@ jobs:
 
       - name: Build Windows installer
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion="${{ github.event.release.tag_name }}" installer.iss
-
-      - name: Locate compiled installer path
-        id: find-installer
-        shell: pwsh
-        run: |
-          $InstallerFile = Get-ChildItem -Path . -Filter "*Setup*.exe" -Recurse | Select-Object -First 1
-          if ($InstallerFile) {
-              Write-Host "Found installer at: $($InstallerFile.FullName)"
-              echo "INSTALLER_PATH=$($InstallerFile.FullName)" >> $env:GITHUB_ENV
-          } else {
-              Write-Error "Could not find any compiled setup file ending with Setup.exe!"
-              exit 1
-          }
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Use a release tag such as v1.0.5.' }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
+          $installer = Join-Path $PWD "dist/Survey_Operations_Toolkit_${version}_Windows_Setup.exe"
+          if (-not (Test-Path -LiteralPath $installer)) { throw 'Expected installer was not created.' }
+          "INSTALLER_PATH=$installer" >> $env:GITHUB_ENV
 
       - name: Attest Build Provenance
         uses: actions/attest-build-provenance@v2

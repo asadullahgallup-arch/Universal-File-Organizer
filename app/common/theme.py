@@ -1,0 +1,32 @@
+# app/common/theme.py
+COLORS = {
+    "primary": "#2563eb",
+    "primary_hover": "#1d4ed8",
+    "success": "#10B981",
+    "warning": "#F59E0B",
+    "danger": "#EF4444",
+    "bg_light": "#F3F6FA",
+    "bg_dark": "#111A25",
+    "card_light": "#FFFFFF",
+    "card_dark": "#1B2838",
+    "text_light": "#203148",
+    "text_dark": "#E6EDF6",
+    "muted": ("#526479", "#AABBD0"),
+    "accent_light": "#E2E8F0",
+    "accent_dark": "#304156",
+    "surface": ("#F7F9FC", "#172333"),
+    "border": ("#C8D4E2", "#304156"),
+    "segment": ("#52677F", "#304156"),
+    "selection": ("#E3EDFF", "#243C60"),
+    "selection_text": ("#174CA8", "#A9C8FF"),
+}
+FONTS = {
+    "hero": ("Segoe UI", 28, "bold"),
+    "title": ("Segoe UI", 23, "bold"),
+    "section": ("Segoe UI", 20, "bold"),
+    "eyebrow": ("Segoe UI", 11, "bold"),
+    "heading": ("Segoe UI", 18, "bold"),
+    "body": ("Segoe UI", 13),
+    "small": ("Segoe UI", 12),
+    "btn": ("Segoe UI", 13, "bold"),
+}
